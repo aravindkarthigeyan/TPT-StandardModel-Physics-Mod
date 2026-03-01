@@ -366,7 +366,12 @@ simulation_elem_ids = [
 	['WBOS', MOD_ELEMENT_OFFSET + 168],
 	['ZBOS', MOD_ELEMENT_OFFSET + 169],
 	['HIGS', MOD_ELEMENT_OFFSET + 170],
-	['SMAS', MOD_ELEMENT_OFFSET + 171]
+	['SMAS', MOD_ELEMENT_OFFSET + 171],
+	# Resonance layer (kept small on purpose)
+	['RHO',  MOD_ELEMENT_OFFSET + 172],
+	['OMEG', MOD_ELEMENT_OFFSET + 173],
+	['PHI',  MOD_ELEMENT_OFFSET + 174],
+	['DELT', MOD_ELEMENT_OFFSET + 175]
 ]
 
 simulation_elem_src = []

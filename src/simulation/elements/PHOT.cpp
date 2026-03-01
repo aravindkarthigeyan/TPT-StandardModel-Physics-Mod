@@ -1,4 +1,5 @@
 #include "simulation/ElementCommon.h"
+#include "simulation/SMPhysics.h"
 
 int Element_FIRE_update(UPDATE_FUNC_ARGS);
 static int update(UPDATE_FUNC_ARGS);
@@ -62,6 +63,10 @@ static int update(UPDATE_FUNC_ARGS)
 		sim->kill_part(i);
 		return 1;
 	}
+
+	// Standard Model mod: optional gravitational lensing using the existing gravity field.
+	// This keeps PHOT speed constant but bends its direction slightly near strong sources.
+	sm::ApplyRelativisticBending(sim, parts[i], x, y, 0.15f);
 	if (parts[i].temp > 506)
 		if (RNG::Ref().chance(1, 10))
 			Element_FIRE_update(UPDATE_FUNC_SUBCALL_ARGS);

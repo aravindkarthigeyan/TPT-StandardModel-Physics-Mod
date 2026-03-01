@@ -31,7 +31,7 @@ void Element::Element_SMAS()
 	Weight = 100;
 
 	HeatConduct = 0;
-	Description = "Static mass source for Newtonian gravity. Writes into gravmap with a smooth kernel. tmp=strength (-100..100).";
+	Description = "Static mass source for Newtonian gravity. Writes into gravmap. tmp=strength (-100..100). tmp2!=0 enables a wider softened inverse-square kernel.";
 
 	Properties = TYPE_SOLID;
 	DefaultProperties.tmp = 25;
@@ -67,21 +67,43 @@ static int update(UPDATE_FUNC_ARGS)
 	int w = XRES / CELL;
 	int h = YRES / CELL;
 
-	// Smooth 3x3 kernel (centered).
-	static const float k[3][3] = {
-		{0.25f, 0.50f, 0.25f},
-		{0.50f, 1.00f, 0.50f},
-		{0.25f, 0.50f, 0.25f}
-	};
-
-	for (int oy = -1; oy <= 1; oy++)
-	for (int ox = -1; ox <= 1; ox++)
+	if (parts[i].tmp2 != 0)
 	{
-		int nx = cx + ox;
-		int ny = cy + oy;
-		if (nx < 0 || ny < 0 || nx >= w || ny >= h)
-			continue;
-		sim->gravmap[ny * w + nx] += s * k[oy + 1][ox + 1];
+		// Physics-ish mode: softened inverse-square kernel.
+		// Still local (bounded radius) so it won't tank FPS.
+		const int radius = 6;
+		const float soften = 1.5f;
+		for (int oy = -radius; oy <= radius; oy++)
+		for (int ox = -radius; ox <= radius; ox++)
+		{
+			int nx = cx + ox;
+			int ny = cy + oy;
+			if (nx < 0 || ny < 0 || nx >= w || ny >= h)
+				continue;
+			int r2i = ox * ox + oy * oy;
+			if (r2i > radius * radius)
+				continue;
+			float k = 1.0f / (float(r2i) + soften);
+			sim->gravmap[ny * w + nx] += s * k;
+		}
+	}
+	else
+	{
+		// Fun mode: compact smooth 3x3 kernel (cheap, strong local curvature).
+		static const float k[3][3] = {
+			{0.25f, 0.50f, 0.25f},
+			{0.50f, 1.00f, 0.50f},
+			{0.25f, 0.50f, 0.25f}
+		};
+		for (int oy = -1; oy <= 1; oy++)
+		for (int ox = -1; ox <= 1; ox++)
+		{
+			int nx = cx + ox;
+			int ny = cy + oy;
+			if (nx < 0 || ny < 0 || nx >= w || ny >= h)
+				continue;
+			sim->gravmap[ny * w + nx] += s * k[oy + 1][ox + 1];
+		}
 	}
 
 	return 0;

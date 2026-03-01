@@ -2711,6 +2711,33 @@ can_move[PT_ANTR][PT_ANTR] = 0;
 can_move[PT_ALMB][PT_ALMB] = 0;
 can_move[PT_KAON][PT_KAON] = 0;
 
+// pions are abundant in hadronic showers; make them collide (not overlap)
+can_move[PT_PION][PT_PION] = 0;
+can_move[PT_PION][PT_KAON] = 0;
+can_move[PT_KAON][PT_PION] = 0;
+can_move[PT_PION][PT_HPRT] = 0;
+can_move[PT_HPRT][PT_PION] = 0;
+can_move[PT_PION][PT_NTRN] = 0;
+can_move[PT_NTRN][PT_PION] = 0;
+can_move[PT_PION][PT_LAMB] = 0;
+can_move[PT_LAMB][PT_PION] = 0;
+can_move[PT_PION][PT_APRT] = 0;
+can_move[PT_APRT][PT_PION] = 0;
+can_move[PT_PION][PT_ANTR] = 0;
+can_move[PT_ANTR][PT_PION] = 0;
+can_move[PT_PION][PT_ALMB] = 0;
+can_move[PT_ALMB][PT_PION] = 0;
+
+// resonance layer behaves like hadrons too
+can_move[PT_RHO][PT_RHO] = 0;
+can_move[PT_OMEG][PT_OMEG] = 0;
+can_move[PT_PHI][PT_PHI] = 0;
+can_move[PT_DELT][PT_DELT] = 0;
+can_move[PT_RHO][PT_PION] = 0;
+can_move[PT_PION][PT_RHO] = 0;
+can_move[PT_PHI][PT_KAON] = 0;
+can_move[PT_KAON][PT_PHI] = 0;
+
 // antimatter/hadron annihilation should be able to "touch"
 can_move[PT_HPRT][PT_APRT] = 0;
 can_move[PT_APRT][PT_HPRT] = 0;

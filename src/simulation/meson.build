@@ -23,6 +23,9 @@ subdir('mvsd')
 subdir('circuits')
 subdir('magnetics')
 
+# Standard Model mod framework (decays, conservation, hadronization, neutrino osc, gravity helpers)
+subdir('sm')
+
 subdir('elements')
 subdir('simtools')
 
