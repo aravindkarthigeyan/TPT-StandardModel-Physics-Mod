@@ -51,19 +51,6 @@ void Element::Element_LAMB()
 	Create = &create;
 }
 
-static void spawnPion(Simulation *sim, Particle *parts, int x, int y, int q, float temp, float vx, float vy)
-{
-	int p = sim->create_part(-3, x, y, PT_PION);
-	if (p >= 0)
-	{
-		parts[p].tmp = q;
-		parts[p].life = (q == 0) ? 1 : 3;
-		parts[p].temp = temp;
-		parts[p].vx = vx;
-		parts[p].vy = vy;
-	}
-}
-
 static void spawnAnnihilationBurst(Simulation *sim, Particle *parts, int x, int y, float temp)
 {
 	for (int k = 0; k < 4; k++)
@@ -71,8 +58,9 @@ static void spawnAnnihilationBurst(Simulation *sim, Particle *parts, int x, int 
 		int pi = sim->create_part(-3, x, y, PT_PION);
 		if (pi >= 0)
 		{
-			parts[pi].tmp = RNG::Ref().between(-1, 1);
-			parts[pi].life = (parts[pi].tmp == 0) ? 1 : 3;
+			int q = RNG::Ref().between(-1, 1);
+			parts[pi].tmp = q;
+			parts[pi].life = sm::DefaultLifeTicks(PT_PION, q, 0);
 			parts[pi].temp = temp;
 			sm::SetRandomVelocity(parts[pi], 5.0f);
 		}
@@ -115,42 +103,9 @@ static int update(UPDATE_FUNC_ARGS)
 		}
 	}
 
-	if (parts[i].life <= 0)
-	{
-		float temp = parts[i].temp;
-		float vx = parts[i].vx;
-		float vy = parts[i].vy;
-
-		int roll = RNG::Ref().between(1, 100);
-		if (roll <= 64)
-		{
-			// Λ -> p + π-
-			int p = sim->create_part(-3, x, y, PT_HPRT);
-			if (p >= 0)
-			{
-				parts[p].temp = temp;
-				parts[p].vx = vx * 0.8f;
-				parts[p].vy = vy * 0.8f;
-			}
-			spawnPion(sim, parts, x, y, -1, temp, vx * 0.8f, vy * 0.8f);
-		}
-		else
-		{
-			// Λ -> n + π0
-			int n = sim->create_part(-3, x, y, PT_NTRN);
-			if (n >= 0)
-			{
-				parts[n].temp = temp;
-				parts[n].vx = vx * 0.8f;
-				parts[n].vy = vy * 0.8f;
-				parts[n].life = 6000; // long-ish free neutron
-			}
-			spawnPion(sim, parts, x, y, 0, temp, vx * 0.8f, vy * 0.8f);
-		}
-
-		sim->kill_part(i);
+	// Centralized weak decay
+	if (sm::TryDecay(sim, i, x, y, parts))
 		return 1;
-	}
 
 	return 0;
 }
@@ -167,6 +122,6 @@ static int graphics(GRAPHICS_FUNC_ARGS)
 
 static void create(ELEMENT_CREATE_FUNC_ARGS)
 {
-	sim->parts[i].life = 1200;
+	sim->parts[i].life = sm::DefaultLifeTicks(PT_LAMB, 0, 0);
 	sm::SetRandomVelocity(sim->parts[i], 2.0f);
 }

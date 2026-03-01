@@ -2687,6 +2687,14 @@ for (destinationType = 1; destinationType < PT_NUM; destinationType++)
 	can_move[PT_NUTA][destinationType] = 2;
 }
 
+// Keep BHOL / NBHL behaviour: black holes should still eat neutrinos.
+can_move[PT_NUE][PT_BHOL] = 1;
+can_move[PT_NUE][PT_NBHL] = 1;
+can_move[PT_NUMU][PT_BHOL] = 1;
+can_move[PT_NUMU][PT_NBHL] = 1;
+can_move[PT_NUTA][PT_BHOL] = 1;
+can_move[PT_NUTA][PT_NBHL] = 1;
+
 // --- SM hadrons: collide rather than overlap (override energy-energy defaults) ---
 can_move[PT_HPRT][PT_HPRT] = 0;
 can_move[PT_HPRT][PT_NTRN] = 0;

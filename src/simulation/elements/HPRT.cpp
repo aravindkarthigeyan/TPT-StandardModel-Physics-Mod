@@ -9,6 +9,7 @@ static void spawnJet(Simulation *sim, int x, int y, float temp, float basevx, fl
 {
 	// Very simplified hadron collision -> parton shower.
 	// Creates a small number of quarks and gluons.
+	// Now includes rare strange production and initializes gluon colour pairs.
 	int nG = RNG::Ref().between(2, 4);
 	int nQ = RNG::Ref().between(2, 4);
 
@@ -22,12 +23,16 @@ static void spawnJet(Simulation *sim, int x, int y, float temp, float basevx, fl
 		sim->parts[gi].vx = basevx * 0.2f + 7.0f * cosf(a);
 		sim->parts[gi].vy = basevy * 0.2f + 7.0f * sinf(a);
 		sim->parts[gi].life = 20;
+		sm::RandomizeGluonColourPair(sim->parts[gi]);
 	}
 	for (int k = 0; k < nQ; k++)
 	{
-		int qt = RNG::Ref().chance(1, 2) ? PT_UQRK : PT_DQRK;
+		// u/d most of the time, rare s.
+		int roll = RNG::Ref().between(1, 100);
+		int qt = (roll <= 45) ? PT_UQRK : (roll <= 90) ? PT_DQRK : PT_SQRK;
 		if (RNG::Ref().chance(1, 3))
-			qt = (qt == PT_UQRK) ? PT_AUQR : PT_ADQR;
+			qt = (qt == PT_UQRK) ? PT_AUQR : (qt == PT_DQRK) ? PT_ADQR : PT_ASQR;
+
 		int qi = sim->create_part(-3, x, y, qt);
 		if (qi < 0)
 			break;
@@ -36,7 +41,7 @@ static void spawnJet(Simulation *sim, int x, int y, float temp, float basevx, fl
 		float a = RNG::Ref().between(0, 359) * 3.14159265f / 180.0f;
 		sim->parts[qi].vx = basevx * 0.2f + 6.0f * cosf(a);
 		sim->parts[qi].vy = basevy * 0.2f + 6.0f * sinf(a);
-		sim->parts[qi].life = 30;
+		sim->parts[qi].life = sim->elements[qt].DefaultProperties.life;
 	}
 }
 

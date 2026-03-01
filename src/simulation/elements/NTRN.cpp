@@ -20,6 +20,7 @@ void Element::Element_NTRN()
 	Loss = 1.00f;
 	Collision = -0.99f;
 	Gravity = 0.0f;
+	NewtonianGravity = 0.08f;
 	Diffusion = 0.00f;
 	HotAir = 0.000f * CFDS;
 	Falldown = 0;
@@ -34,7 +35,7 @@ void Element::Element_NTRN()
 	Description = "Hadronic neutron (udd). Free neutrons beta-decay: n -> p + e- + anti-nu_e.";
 
 	Properties = TYPE_ENERGY | PROP_LIFE_DEC;
-	DefaultProperties.life = 53000; // ~880s @ 60 ticks/sec (rough)
+	DefaultProperties.life = 53000;
 	DefaultProperties.tmp = 0;
 
 	LowPressure = IPL;
@@ -68,63 +69,33 @@ static int update(UPDATE_FUNC_ARGS)
 		if (!r)
 			continue;
 		int rt = TYP(r);
-		int rid = ID(r);
-		if (rid == i)
+		int ri = ID(r);
+		if (ri < 0 || ri >= NPART)
 			continue;
-		if ((rt == PT_APRT || rt == PT_ANTR) && parts[rid].type == rt)
+		if (rt == PT_ANTR || rt == PT_APRT)
 		{
-			for (int k = 0; k < 3; k++)
+			// produce pions
+			for (int k = 0; k < 10; k++)
 			{
 				int pi = sim->create_part(-3, x, y, PT_PION);
 				if (pi >= 0)
 				{
-					parts[pi].tmp = RNG::Ref().between(-1, 1);
-					parts[pi].life = (parts[pi].tmp == 0) ? 1 : 3;
+					int q = RNG::Ref().between(-1, 1);
+					parts[pi].tmp = q;
+					parts[pi].life = sm::DefaultLifeTicks(PT_PION, q, 0);
 					parts[pi].temp = parts[i].temp;
-					sm::SetRandomVelocity(parts[pi], 5.0f);
+					sm::SetRandomVelocity(parts[pi], 7.0f);
 				}
 			}
-			sim->kill_part(rid);
 			sim->kill_part(i);
+			sim->kill_part(ri);
 			return 1;
 		}
 	}
 
-	// Beta decay
-	if (parts[i].life <= 0)
-	{
-		float temp = parts[i].temp;
-		float vx = parts[i].vx;
-		float vy = parts[i].vy;
-
-		int p = sim->create_part(-3, x, y, PT_HPRT);
-		if (p >= 0)
-		{
-			parts[p].temp = temp;
-			parts[p].vx = vx * 0.9f;
-			parts[p].vy = vy * 0.9f;
-		}
-		int e = sim->create_part(-3, x, y, PT_ELEC);
-		if (e >= 0)
-		{
-			parts[e].temp = temp;
-			parts[e].vx = vx * 1.2f + RNG::Ref().between(-10, 10) * 0.05f;
-			parts[e].vy = vy * 1.2f + RNG::Ref().between(-10, 10) * 0.05f;
-			parts[e].life = 680;
-		}
-		int nu = sim->create_part(-3, x, y, PT_NUE);
-		if (nu >= 0)
-		{
-			parts[nu].tmp = 1; // anti-nu_e
-			parts[nu].temp = temp;
-			parts[nu].vx = vx * 1.6f + RNG::Ref().between(-10, 10) * 0.05f;
-			parts[nu].vy = vy * 1.6f + RNG::Ref().between(-10, 10) * 0.05f;
-			parts[nu].life = 600;
-		}
-
-		sim->kill_part(i);
+	// Centralized beta decay
+	if (sm::TryDecay(sim, i, x, y, parts))
 		return 1;
-	}
 
 	return 0;
 }
@@ -132,15 +103,16 @@ static int update(UPDATE_FUNC_ARGS)
 static int graphics(GRAPHICS_FUNC_ARGS)
 {
 	*firea = 40;
-	*firer = 220;
-	*fireg = 220;
-	*fireb = 220;
+	*firer = 200;
+	*fireg = 200;
+	*fireb = 200;
 	*pixel_mode |= FIRE_BLEND;
 	return 1;
 }
 
 static void create(ELEMENT_CREATE_FUNC_ARGS)
 {
-	sim->parts[i].life = 53000;
-	sm::SetRandomVelocity(sim->parts[i], 1.8f);
+	sim->parts[i].life = sm::DefaultLifeTicks(PT_NTRN, 0, 0);
+	sim->parts[i].tmp = 0;
+	sm::SetRandomVelocity(sim->parts[i], 1.5f);
 }

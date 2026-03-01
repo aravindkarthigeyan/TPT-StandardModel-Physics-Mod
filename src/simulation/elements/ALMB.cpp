@@ -9,7 +9,7 @@ void Element::Element_ALMB()
 {
 	Identifier = "SMOD_PT_ALMB";
 	Name = "ALMB";
-	Colour = PIXPACK(0xEEDDBB);
+	Colour = PIXPACK(0xEEBBDD);
 	MenuVisible = 1;
 	MenuSection = SC_NUCLEAR;
 	Enabled = 1;
@@ -32,7 +32,7 @@ void Element::Element_ALMB()
 	Weight = -1;
 
 	HeatConduct = 0;
-	Description = "Anti-lambda baryon. Decays to anti-p + pi+ or anti-n + pi0 (simplified).";
+	Description = "Anti-lambda baryon. Weakly decays to pbar+pi+ or nbar+pi0 (simplified).";
 
 	Properties = TYPE_ENERGY | PROP_LIFE_DEC;
 	DefaultProperties.life = 1200;
@@ -51,19 +51,6 @@ void Element::Element_ALMB()
 	Create = &create;
 }
 
-static void spawnPion(Simulation *sim, Particle *parts, int x, int y, int q, float temp, float vx, float vy)
-{
-	int p = sim->create_part(-3, x, y, PT_PION);
-	if (p >= 0)
-	{
-		parts[p].tmp = q;
-		parts[p].life = (q == 0) ? 1 : 3;
-		parts[p].temp = temp;
-		parts[p].vx = vx;
-		parts[p].vy = vy;
-	}
-}
-
 static void spawnAnnihilationBurst(Simulation *sim, Particle *parts, int x, int y, float temp)
 {
 	for (int k = 0; k < 4; k++)
@@ -71,13 +58,13 @@ static void spawnAnnihilationBurst(Simulation *sim, Particle *parts, int x, int 
 		int pi = sim->create_part(-3, x, y, PT_PION);
 		if (pi >= 0)
 		{
-			parts[pi].tmp = RNG::Ref().between(-1, 1);
-			parts[pi].life = (parts[pi].tmp == 0) ? 1 : 3;
+			int q = RNG::Ref().between(-1, 1);
+			parts[pi].tmp = q;
+			parts[pi].life = sm::DefaultLifeTicks(PT_PION, q, 0);
 			parts[pi].temp = temp;
 			sm::SetRandomVelocity(parts[pi], 5.0f);
 		}
 	}
-	// Small electromagnetic component for visibility.
 	if (RNG::Ref().chance(1, 2))
 	{
 		int g = sim->create_part(-3, x, y, PT_PHOT);
@@ -93,7 +80,6 @@ static int update(UPDATE_FUNC_ARGS)
 {
 	sm::ClampSpeed(parts[i], 0.3f, 6.0f);
 
-	// Antibaryon-baryon annihilation (simplified).
 	for (int rx = -1; rx <= 1; rx++)
 	for (int ry = -1; ry <= 1; ry++)
 	{
@@ -115,43 +101,8 @@ static int update(UPDATE_FUNC_ARGS)
 		}
 	}
 
-	if (parts[i].life <= 0)
-	{
-		float temp = parts[i].temp;
-		float vx = parts[i].vx;
-		float vy = parts[i].vy;
-
-		int roll = RNG::Ref().between(1, 100);
-		if (roll <= 64)
-		{
-			// anti-Λ -> anti-p + π+
-			int p = sim->create_part(-3, x, y, PT_APRT);
-			if (p >= 0)
-			{
-				parts[p].temp = temp;
-				parts[p].vx = vx * 0.8f;
-				parts[p].vy = vy * 0.8f;
-			}
-			spawnPion(sim, parts, x, y, +1, temp, vx * 0.8f, vy * 0.8f);
-		}
-		else
-		{
-			// anti-Λ -> anti-n + π0
-			int n = sim->create_part(-3, x, y, PT_ANTR);
-			if (n >= 0)
-			{
-				parts[n].temp = temp;
-				parts[n].vx = vx * 0.8f;
-				parts[n].vy = vy * 0.8f;
-				parts[n].life = 6000;
-			}
-			spawnPion(sim, parts, x, y, 0, temp, vx * 0.8f, vy * 0.8f);
-		}
-
-		sim->kill_part(i);
+	if (sm::TryDecay(sim, i, x, y, parts))
 		return 1;
-	}
-
 	return 0;
 }
 
@@ -159,14 +110,14 @@ static int graphics(GRAPHICS_FUNC_ARGS)
 {
 	*firea = 70;
 	*firer = 255;
-	*fireg = 220;
-	*fireb = 170;
+	*fireg = 180;
+	*fireb = 220;
 	*pixel_mode |= FIRE_ADD;
 	return 1;
 }
 
 static void create(ELEMENT_CREATE_FUNC_ARGS)
 {
-	sim->parts[i].life = 1200;
+	sim->parts[i].life = sm::DefaultLifeTicks(PT_ALMB, 0, 0);
 	sm::SetRandomVelocity(sim->parts[i], 2.0f);
 }
