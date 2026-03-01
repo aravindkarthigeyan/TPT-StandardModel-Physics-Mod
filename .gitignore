@@ -1,0 +1,11 @@
+# Build directories
+builddir/
+builddir_*/
+
+# Meson subproject downloads/cache
+subprojects/packagecache/
+subprojects/tpt-libs-prebuilt-*/
+subprojects/.wraplock
+
+# Local run outputs
+*.log
