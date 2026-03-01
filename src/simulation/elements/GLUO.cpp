@@ -20,6 +20,7 @@ void Element::Element_GLUO()
 	Loss = 1.00f;
 	Collision = -0.99f;
 	Gravity = 0.0f;
+	NewtonianGravity = 0.03f;
 	Diffusion = 0.00f;
 	HotAir = 0.000f * CFDS;
 	Falldown = 0;
@@ -31,11 +32,12 @@ void Element::Element_GLUO()
 	Weight = -1;
 
 	HeatConduct = 0;
-	Description = "Gluon (g). Mediates the strong interaction: swaps quark colors and helps hadronization. Short-lived (confinement).";
+	Description = "Gluon (g). Carries (colour, anticolour) in (tmp,tmp2). Exchanges colour with quarks. Short-lived (confinement).";
 
 	Properties = TYPE_ENERGY | PROP_LIFE_DEC;
 	DefaultProperties.life = 20;
 	DefaultProperties.tmp = 0;
+	DefaultProperties.tmp2 = 1;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
@@ -64,37 +66,54 @@ static int update(UPDATE_FUNC_ARGS)
 		int nx = x + rx, ny = y + ry;
 		if (nx < 0 || ny < 0 || nx >= XRES || ny >= YRES)
 			continue;
+
 		int r = sim->photons[ny][nx];
-		if (!r)
+		int rid, rt;
+		if (!sm::DecodePMAP(parts, r, rid, rt))
 			continue;
-		int rt = TYP(r);
-		int rid = ID(r);
 		if (rid == i)
 			continue;
 
-		if (rt == PT_GLUO && parts[rid].type == PT_GLUO && RNG::Ref().chance(1, 4))
+		if (rt == PT_GLUO && rid > i && RNG::Ref().chance(1, 4))
 		{
 			int gb = sim->create_part(-3, x, y, PT_GLBL);
-			if (gb >= 0)
-			{
-				parts[gb].temp = parts[i].temp;
-				parts[gb].vx = 0.5f * (parts[i].vx + parts[rid].vx);
-				parts[gb].vy = 0.5f * (parts[i].vy + parts[rid].vy);
-			}
+			if (gb < 0)
+				continue;
+			parts[gb].temp = parts[i].temp;
+			parts[gb].vx = 0.5f * (parts[i].vx + parts[rid].vx);
+			parts[gb].vy = 0.5f * (parts[i].vy + parts[rid].vy);
+			parts[gb].life = 40;
 			sim->kill_part(rid);
 			sim->kill_part(i);
 			return 1;
 		}
 
-		// Color exchange with quarks / antiquarks
-		if (sm::IsAnyQuark(rt) && parts[rid].type == rt && RNG::Ref().chance(1, 2))
+		// Colour exchange with a nearby quark/antiquark.
+		if (sm::IsAnyQuark(rt) && RNG::Ref().chance(1, 2))
 		{
-			parts[rid].tmp = sm::RandomColor();
-			// gluon gets "used up" in the exchange
-			parts[i].life -= 3;
-			if (parts[i].life < 1)
-				parts[i].life = 1;
-			break;
+			bool anti = sm::IsAnti(rt);
+
+			// This gluon carries (colour=a, anticolour=b).
+			// Quark with colour=b can absorb and become colour=a.
+			// Anti-quark with anticolour=a can absorb and become anticolour=b.
+			if (!anti)
+			{
+				if (parts[rid].tmp == parts[i].tmp2)
+				{
+					parts[rid].tmp = parts[i].tmp;
+					sim->kill_part(i);
+					return 1;
+				}
+			}
+			else
+			{
+				if (parts[rid].tmp == parts[i].tmp)
+				{
+					parts[rid].tmp = parts[i].tmp2;
+					sim->kill_part(i);
+					return 1;
+				}
+			}
 		}
 	}
 
@@ -102,12 +121,12 @@ static int update(UPDATE_FUNC_ARGS)
 	if (parts[i].life <= 0)
 	{
 		int gb = sim->create_part(-3, x, y, PT_GLBL);
-		if (gb >= 0)
-		{
-			parts[gb].temp = parts[i].temp;
-			parts[gb].vx = parts[i].vx;
-			parts[gb].vy = parts[i].vy;
-		}
+		if (gb < 0)
+			return 0;
+		parts[gb].temp = parts[i].temp;
+		parts[gb].vx = parts[i].vx;
+		parts[gb].vy = parts[i].vy;
+		parts[gb].life = 40;
 		sim->kill_part(i);
 		return 1;
 	}
@@ -128,5 +147,6 @@ static int graphics(GRAPHICS_FUNC_ARGS)
 static void create(ELEMENT_CREATE_FUNC_ARGS)
 {
 	sim->parts[i].life = 20;
+	sm::RandomizeGluonColourPair(sim->parts[i]);
 	sm::SetRandomVelocity(sim->parts[i], 4.5f);
 }

@@ -2453,7 +2453,7 @@ void Simulation::clear_sim(void)
 bool Simulation::IsWallBlocking(int x, int y, int type)
 {
 	// Neutrinos should be able to pass through walls for gameplay + realism.
-	if (type == PT_NUE || type == PT_NUMU)
+	if (type == PT_NUE || type == PT_NUMU || type == PT_NUTA)
 		return false;
 
 	if (bmap[y/CELL][x/CELL])
@@ -2677,6 +2677,51 @@ void Simulation::init_can_move()
 	can_move[PT_BEE][PT_WAX] = 2; // BEEs go through wax and honey
 	can_move[PT_BEE][PT_HONY] = 2;
 	can_move[PT_ANT][PT_SOIL] = 2; // ANT can go through soil
+
+
+// --- SM neutrinos: always pass through everything (re-apply at end to avoid overrides) ---
+for (destinationType = 1; destinationType < PT_NUM; destinationType++)
+{
+	can_move[PT_NUE][destinationType] = 2;
+	can_move[PT_NUMU][destinationType] = 2;
+	can_move[PT_NUTA][destinationType] = 2;
+}
+
+// --- SM hadrons: collide rather than overlap (override energy-energy defaults) ---
+can_move[PT_HPRT][PT_HPRT] = 0;
+can_move[PT_HPRT][PT_NTRN] = 0;
+can_move[PT_NTRN][PT_HPRT] = 0;
+can_move[PT_NTRN][PT_NTRN] = 0;
+
+can_move[PT_LAMB][PT_LAMB] = 0;
+can_move[PT_LAMB][PT_HPRT] = 0;
+can_move[PT_HPRT][PT_LAMB] = 0;
+can_move[PT_LAMB][PT_NTRN] = 0;
+can_move[PT_NTRN][PT_LAMB] = 0;
+
+can_move[PT_ANTR][PT_ANTR] = 0;
+can_move[PT_ALMB][PT_ALMB] = 0;
+can_move[PT_KAON][PT_KAON] = 0;
+
+// antimatter/hadron annihilation should be able to "touch"
+can_move[PT_HPRT][PT_APRT] = 0;
+can_move[PT_APRT][PT_HPRT] = 0;
+can_move[PT_HPRT][PT_ANTR] = 0;
+can_move[PT_ANTR][PT_HPRT] = 0;
+can_move[PT_NTRN][PT_ANTR] = 0;
+can_move[PT_ANTR][PT_NTRN] = 0;
+can_move[PT_NTRN][PT_APRT] = 0;
+can_move[PT_APRT][PT_NTRN] = 0;
+can_move[PT_LAMB][PT_ALMB] = 0;
+can_move[PT_ALMB][PT_LAMB] = 0;
+can_move[PT_LAMB][PT_APRT] = 0;
+can_move[PT_APRT][PT_LAMB] = 0;
+can_move[PT_LAMB][PT_ANTR] = 0;
+can_move[PT_ANTR][PT_LAMB] = 0;
+can_move[PT_ALMB][PT_HPRT] = 0;
+can_move[PT_HPRT][PT_ALMB] = 0;
+can_move[PT_ALMB][PT_NTRN] = 0;
+can_move[PT_NTRN][PT_ALMB] = 0;
 }
 
 /*
@@ -3934,7 +3979,9 @@ void Simulation::UpdateParticles(int start, int end)
 			    (bmap[y/CELL][x/CELL]==WL_ALLOWPOWDER && !(elements[t].Properties&TYPE_PART)) ||
 			    (bmap[y/CELL][x/CELL]==WL_ALLOWGAS && !(elements[t].Properties&TYPE_GAS)) || //&& elements[t].Falldown!=0 && parts[i].type!=PT_FIRE && parts[i].type!=PT_SMKE && parts[i].type!=PT_CFLM) ||
 			            (bmap[y/CELL][x/CELL]==WL_ALLOWENERGY && !(elements[t].Properties&TYPE_ENERGY)) ||
-			    (bmap[y/CELL][x/CELL]==WL_EWALL && !emap[y/CELL][x/CELL])) && (t!=PT_STKM) && (t!=PT_STKM2) && (t!=PT_FIGH))
+			    (bmap[y/CELL][x/CELL]==WL_EWALL && !emap[y/CELL][x/CELL])) &&
+			    (t!=PT_STKM) && (t!=PT_STKM2) && (t!=PT_FIGH) &&
+			    (t!=PT_NUE) && (t!=PT_NUMU) && (t!=PT_NUTA))
 			{
 				kill_part(i);
 				continue;
